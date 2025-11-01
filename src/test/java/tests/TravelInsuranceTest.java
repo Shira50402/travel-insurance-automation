@@ -1,5 +1,6 @@
 package tests;
 
+
 import io.github.bonigarcia.wdm.WebDriverManager;
 import org.openqa.selenium.*;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -7,14 +8,13 @@ import org.openqa.selenium.support.ui.*;
 import org.testng.Assert;
 import org.testng.annotations.*;
 
-//import org.testng.util.TimeUtils;
-//import org.testng.util.TimeUtils.*;
-//import java.time.LocalDate;
-//import java.time.format.DateTimeFormatter;
-//import java.util.concurrent.TimeUnit;
+
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.concurrent.TimeUnit;
 
 public class TravelInsuranceTest {
-
 
 
     private WebDriver driver;
@@ -24,15 +24,15 @@ public class TravelInsuranceTest {
     public void setup() {
         WebDriverManager.chromedriver().setup();
         driver = new ChromeDriver();
-//        driver.manage().timeouts().implicitlyWait(10, TimeUnit.SECONDS);
+        driver.manage().timeouts().implicitlyWait(10, TimeUnit.SECONDS);
         driver.manage().window().maximize();
-//        wait = new WebDriverWait(driver, 15);
+        wait = new WebDriverWait(driver, Duration.ofMillis(500L));
     }
 
     @Test
     public void travelInsurancePurchaseFlow() {
         // 1. Open website
-        driver.get("https://digital.harel-group.co.il/travel-policy");
+        openWebsite("https://digital.harel-group.co.il/travel-policy");
 
         // 2. Click 'First time purchase'
         WebElement firstPurchaseBtn = wait.until(ExpectedConditions.elementToBeClickable(By.xpath("//button[contains(.,'לרכישה בפעם הראשונה')]")));
@@ -46,30 +46,60 @@ public class TravelInsuranceTest {
         WebElement nextToDatesBtn = driver.findElement(By.xpath("//button[contains(.,'הלאה לבחירת תאריכי הנסיעה')]"));
         nextToDatesBtn.click();
 
-        // 5. Select dynamic dates
-//        LocalDate departureDate = LocalDate.now().plusDays(7);
-//        LocalDate returnDate = departureDate.plusDays(30);
-//        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-//
-//        WebElement departureInput = wait.until(ExpectedConditions.elementToBeClickable(By.id("departureDate")));
-//        departureInput.sendKeys(departureDate.format(formatter));
-//
-//        WebElement returnInput = driver.findElement(By.id("returnDate"));
-//        returnInput.sendKeys(returnDate.format(formatter));
+        //  5. Select dynamic dates
+        //calculate dates
+        LocalDate today = LocalDate.now();
+        LocalDate departureDate = today.plusDays(7);  // 7 ימים מהיום
+        LocalDate returnDate = departureDate.plusDays(30); // 30 יום מתאריך היציאה
+        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        try {
+            //departureDate
+            pickDate("travel_start_date", departureDate, dateFormatter);
+
+            //returnDate
+            pickDate("travel_end_date", returnDate, dateFormatter);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
 
         // 6. Verify total days is correct
-        WebElement totalDaysElem = driver.findElement(By.cssSelector(".trip-duration"));
-        String daysText = totalDaysElem.getText().replaceAll("[^0-9]", "");
-        int totalDays = Integer.parseInt(daysText);
-        Assert.assertEquals(totalDays, 31, "Total days count is incorrect!");
+        isTotalDatesCorrect(31);
 
         // 7. Click 'Next to passengers details'
         WebElement nextToPassengers = driver.findElement(By.xpath("//button[contains(.,'הלאה לפרטי הנוסעים')]"));
         nextToPassengers.click();
 
         // 8. Verify passengers page loaded
-        WebElement passengersHeader = wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//*[contains(text(),'פרטי הנוסעים')]")));
+        WebElement passengersHeader = wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//*[contains(text(),'נשמח להכיר את הנוסעים שנבטח הפעם')]")));
         Assert.assertTrue(passengersHeader.isDisplayed(), "Passengers details page did not open!");
+    }
+
+    private void isTotalDatesCorrect(int expectedTotalDays) {
+        WebElement totalDaysElem = driver.findElement(By.className("jss219"));
+        String daysText = totalDaysElem.getText().replaceAll("[^0-9]", "");
+        int totalDays = Integer.parseInt(daysText);
+        Assert.assertEquals(totalDays, expectedTotalDays, "Total days count is incorrect!");
+    }
+
+    private void openWebsite(String url) {
+        driver.get(url);
+    }
+
+    private void pickDate(String fieldId, LocalDate date, DateTimeFormatter formatter) {
+        WebElement field = wait.until(ExpectedConditions.elementToBeClickable(By.id(fieldId)));
+        field.click(); // open Date Picker
+
+        String buttonSelector = String.format("button[data-hrl-bo='%s']", date.format(formatter));
+
+        // check if the date is exist, or next until find
+        while (driver.findElements(By.cssSelector(buttonSelector)).isEmpty()) {
+            WebElement nextMonthButton = driver.findElement(By.cssSelector("button[aria-label='לעבור לחודש הבא']"));
+            nextMonthButton.click();
+        }
+
+        WebElement dateButton = wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector(buttonSelector)));
+        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", dateButton);
     }
 
     @AfterClass
