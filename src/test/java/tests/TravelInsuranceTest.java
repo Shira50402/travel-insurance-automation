@@ -49,14 +49,14 @@ public class TravelInsuranceTest {
         //  5. Select dynamic dates
         //calculate dates
         LocalDate today = LocalDate.now();
-        LocalDate departureDate = today.plusDays(7);  // 7 ימים מהיום
-        LocalDate returnDate = departureDate.plusDays(30); // 30 יום מתאריך היציאה
+        LocalDate departureDate = today.plusDays(7);  // 7 days from current day
+        LocalDate returnDate = departureDate.plusDays(30); // 30 days from departure date
         DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         try {
-            //departureDate
+            //departure date
             pickDate("travel_start_date", departureDate, dateFormatter);
 
-            //returnDate
+            //return date
             pickDate("travel_end_date", returnDate, dateFormatter);
 
         } catch (Exception e) {
